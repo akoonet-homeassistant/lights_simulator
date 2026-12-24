@@ -14,6 +14,13 @@
 
 Simulation de présence pour Home Assistant : quand la maison est vide, Lights Simulator allume et éteint vos lampes au hasard, le soir et éventuellement le matin, pour donner l'impression que quelqu'un est là.
 
+### ⚠️ Avertissement
+
+- **Utilisation à vos risques et périls.** Ce projet est fourni « tel quel », sans aucune garantie. Il allume et éteint des lampes en votre absence. Il ne garantit aucune protection contre le cambriolage et ne remplace pas une alarme.
+- **Responsabilité.** L'auteur dégage toute responsabilité en cas de bug, de panne, de perte de données ou de tout autre dommage lié à son utilisation.
+- **Projet indépendant.** L'auteur n'est pas affilié à Home Assistant. Ce projet n'est ni approuvé ni soutenu par ses développeurs.
+- **Compatibilité.** Une mise à jour de Home Assistant peut empêcher le projet de fonctionner. Consultez les notes de version avant de mettre à jour.
+
 ### Fonctionnalités
 
 - **Déclenchement** par l'alarme (états « absent » au choix), par l'absence de toutes les personnes choisies, ou par l'un ou l'autre, avec un délai avant de considérer la maison vide.
@@ -126,6 +133,13 @@ Lights Simulator ne modifie ni ne supprime vos entrées et automatisations exist
 ## English
 
 Presence simulation for Home Assistant: while the house is empty, Lights Simulator randomly turns your lights on and off in the evening (and optionally in the morning), so it looks like someone is home.
+
+### ⚠️ Disclaimer
+
+- **Use at your own risk.** This project is provided "as is", without any warranty. It turns lights on and off while you are away. It does not guarantee any protection against burglary and does not replace an alarm.
+- **Liability.** The author accepts no liability for any bug, failure, data loss or other damage related to its use.
+- **Independent project.** The author is not affiliated with Home Assistant. This project is neither endorsed nor supported by its developers.
+- **Compatibility.** An update of Home Assistant may stop the project from working. Read the release notes before updating.
 
 ### Features
 
