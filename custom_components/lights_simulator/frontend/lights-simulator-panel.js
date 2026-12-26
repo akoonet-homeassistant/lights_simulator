@@ -2,35 +2,35 @@
 
 const DOMAINE = "lights_simulator";
 const ONGLETS = [
-  ["fonctionnement", "Fonctionnement"],
-  ["plages", "Plages"],
-  ["lampes", "Lampes"],
-  ["rythme", "Rythme"],
-  ["entites", "Entités"],
-  ["sauvegarde", "Sauvegarde"],
+  ["fonctionnement", "Status"],
+  ["plages", "Time windows"],
+  ["lampes", "Lights"],
+  ["rythme", "Rhythm"],
+  ["entites", "Entities"],
+  ["sauvegarde", "Backup"],
 ];
-const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
-const MODES = [["arret", "Arrêt"], ["auto", "Auto"], ["force", "Forcé"]];
-const BORNES = [["soleil", "Soleil"], ["fixe", "Heure fixe"], ["lux", "Luminosité"]];
-const DECLENCHEURS = [["alarme", "Alarme"], ["personnes", "Personnes"], ["les_deux", "L'un ou l'autre"]];
+const JOURS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const MODES = [["arret", "Off"], ["auto", "Auto"], ["force", "Forced"]];
+const BORNES = [["soleil", "Sun"], ["fixe", "Fixed time"], ["lux", "Brightness"]];
+const DECLENCHEURS = [["alarme", "Alarm"], ["personnes", "People"], ["les_deux", "Either one"]];
 const ETATS_ALARME = [
-  ["armed_away", "Armée absence"],
-  ["armed_night", "Armée nuit"],
-  ["armed_home", "Armée présence"],
-  ["armed_vacation", "Armée vacances"],
-  ["armed_custom_bypass", "Armée personnalisée"],
+  ["armed_away", "Armed away"],
+  ["armed_night", "Armed night"],
+  ["armed_home", "Armed home"],
+  ["armed_vacation", "Armed vacation"],
+  ["armed_custom_bypass", "Armed custom bypass"],
 ];
 const SI_ECLAIREE = [
-  ["autre", "Ne pas allumer, tirer une autre lampe", "Par défaut. Une lampe allumée en plein jour ne trompe personne."],
-  ["quand_meme", "Allumer quand même", "Le capteur sert seulement à l'information."],
-  ["action", "Lancer une action à la place", "Par exemple fermer le volet de la pièce."],
+  ["autre", "Leave it off and pick another light", "Default. A light on in broad daylight fools nobody."],
+  ["quand_meme", "Turn it on anyway", "The sensor is for information only."],
+  ["action", "Run an action instead", "For example, close the blinds in the room."],
 ];
 
 const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const heure = (iso) => {
   try {
-    return new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   } catch (e) {
     return "";
   }
@@ -39,7 +39,7 @@ const lisible = (v) =>
   typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v) ? dateCourte(v) : v;
 const dateCourte = (iso) => {
   try {
-    return new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    return new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   } catch (e) {
     return iso;
   }
@@ -166,38 +166,38 @@ class LightsSimulatorPanel extends HTMLElement {
           break;
         case "lampe-enregistrer": {
           if (!this._lampe.entity_id || !this._lampe.nom) {
-            this._annoncer("Choisissez une lumière et donnez-lui un nom.");
+            this._annoncer("Choose a light and give it a name.");
             return;
           }
           const res = await this._ws("lampe_enregistrer", { lampe: this._lampe });
           this._lampe = null;
-          if (res.recharge) await this._apres_rechargement("Lampe enregistrée, rechargement…");
+          if (res.recharge) await this._apres_rechargement("Light saved, reloading…");
           else await this._charger();
           break;
         }
         case "lampe-supprimer":
-          if (!confirm(`Retirer « ${this._lampe.nom} » du simulateur ?`)) return;
+          if (!confirm(`Remove “${this._lampe.nom}” from the simulator?`)) return;
           await this._ws("lampe_supprimer", { lampe_id: this._lampe.id });
           this._lampe = null;
-          await this._apres_rechargement("Lampe retirée, rechargement…");
+          await this._apres_rechargement("Light removed, reloading…");
           break;
         case "lampe-tester":
           this._donnees = await this._ws("lampe_tester", { lampe_id: d.valeur });
-          this._annoncer("Lampe allumée pour 2 minutes.");
+          this._annoncer("Light turned on for 2 minutes.");
           break;
         case "sauvegarde-creer": {
           const nom = this.shadowRoot.getElementById("nom-sauvegarde")?.value || "";
           this._donnees = await this._ws("sauvegarde_creer", { nom });
-          this._annoncer("Sauvegarde créée.");
+          this._annoncer("Backup created.");
           break;
         }
         case "sauvegarde-restaurer":
-          if (!confirm("Remplacer la configuration actuelle par cette sauvegarde ? Une copie de la configuration actuelle sera faite avant.")) return;
+          if (!confirm("Replace the current configuration with this backup? The current configuration will be backed up first.")) return;
           await this._ws("sauvegarde_restaurer", { sauvegarde_id: d.valeur });
-          await this._apres_rechargement("Sauvegarde restaurée, rechargement…");
+          await this._apres_rechargement("Backup restored, reloading…");
           break;
         case "sauvegarde-supprimer":
-          if (!confirm("Supprimer cette sauvegarde ?")) return;
+          if (!confirm("Delete this backup?")) return;
           this._donnees = await this._ws("sauvegarde_supprimer", { sauvegarde_id: d.valeur });
           this._dessiner();
           break;
@@ -216,7 +216,7 @@ class LightsSimulatorPanel extends HTMLElement {
           break;
       }
     } catch (err) {
-      this._annoncer(`Erreur : ${err.message || err}`);
+      this._annoncer(`Error: ${err.message || err}`);
     }
   }
 
@@ -229,9 +229,9 @@ class LightsSimulatorPanel extends HTMLElement {
         if (!fichier) return;
         const donnees = JSON.parse(await fichier.text());
         el.value = "";
-        if (!confirm(`Importer « ${fichier.name} » ? Une copie de la configuration actuelle sera faite avant.`)) return;
+        if (!confirm(`Import “${fichier.name}”? The current configuration will be backed up first.`)) return;
         await this._ws("importer", { donnees });
-        await this._apres_rechargement("Configuration importée, rechargement…");
+        await this._apres_rechargement("Configuration imported, reloading…");
         return;
       }
       if (d.lampe) {
@@ -250,7 +250,7 @@ class LightsSimulatorPanel extends HTMLElement {
         await this._enregistrer(d.section, d.cle, v);
       }
     } catch (err) {
-      this._annoncer(`Erreur : ${err.message || err}`);
+      this._annoncer(`Error: ${err.message || err}`);
     }
   }
 
@@ -273,10 +273,10 @@ class LightsSimulatorPanel extends HTMLElement {
       .sort((a, b) => a[1].localeCompare(b[1]));
   }
 
-  _liste(attrs, options, valeur, vide = "Aucun") {
+  _liste(attrs, options, valeur, vide = "None") {
     const opts = [`<option value="">${esc(vide)}</option>`]
       .concat(options.map(([v, l]) => `<option value="${esc(v)}" ${v === valeur ? "selected" : ""}>${esc(l)}</option>`));
-    if (valeur && !options.some(([v]) => v === valeur)) opts.push(`<option value="${esc(valeur)}" selected>${esc(valeur)} (introuvable)</option>`);
+    if (valeur && !options.some(([v]) => v === valeur)) opts.push(`<option value="${esc(valeur)}" selected>${esc(valeur)} (not found)</option>`);
     return `<select ${attrs}>${opts.join("")}</select>`;
   }
 
@@ -287,7 +287,7 @@ class LightsSimulatorPanel extends HTMLElement {
   }
 
   _jours(section, jours) {
-    return `<div class="chips" role="group" aria-label="Jours">${JOURS.map((j, i) => {
+    return `<div class="chips" role="group" aria-label="Days">${JOURS.map((j, i) => {
       const on = (jours || []).includes(i);
       return `<button type="button" class="chip ${on ? "on" : ""}" aria-pressed="${on}" data-action="jour" data-section="${section}" data-valeur="${i}">${j}</button>`;
     }).join("")}</div>`;
@@ -312,42 +312,42 @@ class LightsSimulatorPanel extends HTMLElement {
     const i = this._donnees.instantane;
     const pill = i.mode === "arret" ? "gris" : i.actif ? "orange" : "bleu";
     const lampes = i.lampes_allumees.length
-      ? i.lampes_allumees.map((l) => `<div class="row"><span>${esc(l.nom)}</span><span class="nowrap">jusqu'à ${heure(l.fin)} <span class="k">· ${l.reste} min</span></span></div>`).join("")
-      : `<p class="k">Aucune pour l'instant.</p>`;
+      ? i.lampes_allumees.map((l) => `<div class="row"><span>${esc(l.nom)}</span><span class="nowrap">until ${heure(l.fin)} <span class="k">· ${l.reste} min</span></span></div>`).join("")
+      : `<p class="k">None at the moment.</p>`;
     const journal = i.journal.length
       ? i.journal.slice(0, 12).map((j) => `<div class="row debut"><span class="k heure">${heure(j.t)}</span><span>${esc(j.texte)}</span></div>`).join("")
-      : `<p class="k">Rien pour l'instant.</p>`;
+      : `<p class="k">Nothing yet.</p>`;
     const echecs = Object.keys(i.echecs || {});
     return `
       <section class="card">
-        <h2>État</h2>
+        <h2>Status</h2>
         <div class="etat"><span class="pill ${pill}">${esc(i.etat)}</span></div>
         <div class="seg" role="group" aria-label="Mode">${MODES.map(([v, l]) => `<button type="button" class="${v === i.mode ? "on" : ""}" aria-pressed="${v === i.mode}" data-action="mode" data-valeur="${v}">${l}</button>`).join("")}</div>
         <div class="lignes">
-          <div class="row"><span class="k">Maison vide</span><span>${i.vide ? "Oui" : "Non"}</span></div>
-          <div class="row"><span class="k">Dans une plage</span><span>${i.plage ? "Oui" : "Non"}</span></div>
-          <div class="row"><span class="k">Démarrage</span><span>${esc(i.demarrage)}</span></div>
-          <div class="row"><span class="k">Fin tirée pour ce soir</span><span>${esc(i.fin_ce_soir || "—")}</span></div>
-          <div class="row"><span class="k">Prochaine action</span><span>${esc(i.prochain || "—")}</span></div>
-          ${echecs.length ? `<div class="row"><span class="k">Lampes écartées</span><span>${esc(echecs.join(", "))}</span></div>` : ""}
+          <div class="row"><span class="k">House empty</span><span>${i.vide ? "Yes" : "No"}</span></div>
+          <div class="row"><span class="k">In a time window</span><span>${i.plage ? "Yes" : "No"}</span></div>
+          <div class="row"><span class="k">Start</span><span>${esc(i.demarrage)}</span></div>
+          <div class="row"><span class="k">End time drawn for tonight</span><span>${esc(i.fin_ce_soir || "—")}</span></div>
+          <div class="row"><span class="k">Next action</span><span>${esc(i.prochain || "—")}</span></div>
+          ${echecs.length ? `<div class="row"><span class="k">Lights set aside</span><span>${esc(echecs.join(", "))}</span></div>` : ""}
         </div>
       </section>
       <section class="card">
-        <h2>Soleil</h2>
+        <h2>Sun</h2>
         <div class="soleil">
-          ${[["lever", "Lever", i.lever], ["coucher", "Coucher", i.coucher]].map(([c, l, v]) => {
+          ${[["lever", "Sunrise", i.lever], ["coucher", "Sunset", i.coucher]].map(([c, l, v]) => {
             const [jour, demain] = String(v || "—").split(" · ");
             return `<div class="astre ${c}"><div class="k">${l}</div><div class="gros">${esc(jour)}</div>${demain ? `<div class="k">${esc(demain)}</div>` : ""}</div>`;
           }).join("")}
         </div>
       </section>
-      <section class="card"><h2>Lampes allumées par le simulateur</h2>${lampes}</section>
+      <section class="card"><h2>Lights turned on by the simulator</h2>${lampes}</section>
       <section class="card">
-        <h2>Affichage</h2>
-        ${this._interrupteur("Afficher dans la barre latérale", "general", "barre_laterale", this._valeur("general", "barre_laterale") !== false)}
-        <p class="k petit">Masqué, le panneau reste accessible depuis Paramètres → Appareils et services → Lights Simulator (lien « Visiter » de l'appareil, ou bouton Configurer), par la carte Lovelace (bouton « Ouvrir les réglages »), ou à l'adresse /lights-simulator.</p>
+        <h2>Display</h2>
+        ${this._interrupteur("Show in sidebar", "general", "barre_laterale", this._valeur("general", "barre_laterale") !== false)}
+        <p class="k petit">When hidden, the panel stays reachable from Settings → Devices &amp; services → Lights Simulator (the device's “Visit” link or the Configure button), from the Lovelace card (“Open settings” button) or at /lights-simulator.</p>
       </section>
-      <section class="card"><h2>Journal</h2>${journal}</section>`;
+      <section class="card"><h2>Log</h2>${journal}</section>`;
   }
 
   _capteursLux() {
@@ -361,48 +361,48 @@ class LightsSimulatorPanel extends HTMLElement {
     const i = this._donnees.instantane;
     let debut = "";
     if (s.debut_mode === "soleil") {
-      debut = this._champ("Minutes après le coucher (±)", "soir", "decalage_coucher", "number", s.decalage_coucher) +
-        this._info(`Coucher aujourd'hui : ${i.coucher}`);
+      debut = this._champ("Minutes after sunset (±)", "soir", "decalage_coucher", "number", s.decalage_coucher) +
+        this._info(`Sunset today: ${i.coucher}`);
     } else if (s.debut_mode === "fixe") {
-      debut = this._champ("Heure de début", "soir", "heure_debut", "time", s.heure_debut);
+      debut = this._champ("Start time", "soir", "heure_debut", "time", s.heure_debut);
     } else {
-      debut = `<div class="row"><label for="soir-lux">Capteur de luminosité extérieur</label>${this._liste('id="soir-lux" data-section="soir" data-cle="lux_capteur"', lux, s.lux_capteur, "À choisir")}</div>` +
-        this._champ("Démarrer quand elle passe sous", "soir", "lux_seuil", "number", s.lux_seuil, "lx") +
-        this._champ("Pendant au moins", "soir", "lux_duree", "number", s.lux_duree, "min") +
-        this._champ("Pas avant", "soir", "lux_pas_avant", "time", s.lux_pas_avant) +
-        this._info(lux.length ? "Si le capteur ne répond pas : repli sur le soleil." : "Aucun capteur de luminosité trouvé : repli sur le soleil.");
+      debut = `<div class="row"><label for="soir-lux">Outdoor light sensor</label>${this._liste('id="soir-lux" data-section="soir" data-cle="lux_capteur"', lux, s.lux_capteur, "Choose…")}</div>` +
+        this._champ("Start when brightness drops below", "soir", "lux_seuil", "number", s.lux_seuil, "lx") +
+        this._champ("For at least", "soir", "lux_duree", "number", s.lux_duree, "min") +
+        this._champ("Not before", "soir", "lux_pas_avant", "time", s.lux_pas_avant) +
+        this._info(lux.length ? "If the sensor does not respond, the sun is used instead." : "No light sensor found: the sun is used instead.");
     }
     let fin = "";
     if (m.fin_mode === "soleil") {
-      fin = this._champ("Minutes après le lever (±)", "matin", "decalage_lever", "number", m.decalage_lever) +
-        this._info(`Lever aujourd'hui : ${i.lever}`);
+      fin = this._champ("Minutes after sunrise (±)", "matin", "decalage_lever", "number", m.decalage_lever) +
+        this._info(`Sunrise today: ${i.lever}`);
     } else if (m.fin_mode === "fixe") {
-      fin = this._champ("Heure de fin", "matin", "heure_fin", "time", m.heure_fin);
+      fin = this._champ("End time", "matin", "heure_fin", "time", m.heure_fin);
     } else {
-      fin = `<div class="row"><label for="matin-lux">Capteur de luminosité extérieur</label>${this._liste('id="matin-lux" data-section="matin" data-cle="lux_capteur"', lux, m.lux_capteur, "À choisir")}</div>` +
-        this._champ("Arrêter quand elle dépasse", "matin", "lux_seuil", "number", m.lux_seuil, "lx") +
-        this._champ("Au plus tard", "matin", "lux_au_plus_tard", "time", m.lux_au_plus_tard) +
-        this._info(lux.length ? "Si le capteur ne répond pas : repli sur le soleil." : "Aucun capteur de luminosité trouvé : repli sur le soleil.");
+      fin = `<div class="row"><label for="matin-lux">Outdoor light sensor</label>${this._liste('id="matin-lux" data-section="matin" data-cle="lux_capteur"', lux, m.lux_capteur, "Choose…")}</div>` +
+        this._champ("Stop when brightness rises above", "matin", "lux_seuil", "number", m.lux_seuil, "lx") +
+        this._champ("At the latest", "matin", "lux_au_plus_tard", "time", m.lux_au_plus_tard) +
+        this._info(lux.length ? "If the sensor does not respond, the sun is used instead." : "No light sensor found: the sun is used instead.");
     }
     return `
       <section class="card">
-        <h2>Plage du soir</h2>
-        <p class="sous">Démarre selon le soleil, une heure ou la luminosité ; se termine à une heure tirée au hasard.</p>
-        <h3>Début</h3>${this._segment("soir", "debut_mode", BORNES, s.debut_mode, "Début du soir")}${debut}
-        <h3>Fin</h3>
-        ${this._champ("Heure moyenne", "soir", "fin", "time", s.fin)}
+        <h2>Evening window</h2>
+        <p class="sous">Starts based on the sun, a set time or brightness; ends at a randomly drawn time.</p>
+        <h3>Start</h3>${this._segment("soir", "debut_mode", BORNES, s.debut_mode, "Evening start")}${debut}
+        <h3>End</h3>
+        ${this._champ("Average time", "soir", "fin", "time", s.fin)}
         ${this._champ("Variation (± min)", "soir", "variation", "number", s.variation)}
-        <div class="row"><span>Fin tirée pour ce soir</span><strong>${esc(i.fin_ce_soir || "—")}</strong></div>
-        <h3>Jours</h3>${this._jours("soir", s.jours)}
+        <div class="row"><span>End time drawn for tonight</span><strong>${esc(i.fin_ce_soir || "—")}</strong></div>
+        <h3>Days</h3>${this._jours("soir", s.jours)}
       </section>
       <section class="card">
-        <h2>Plage du matin</h2>
-        <p class="sous">Commence à une heure fixe ; se termine selon le soleil, une heure ou la luminosité.</p>
-        ${this._interrupteur("Activer le matin", "matin", "actif", m.actif)}
+        <h2>Morning window</h2>
+        <p class="sous">Starts at a fixed time; ends based on the sun, a set time or brightness.</p>
+        ${this._interrupteur("Enable morning window", "matin", "actif", m.actif)}
         ${m.actif ? `
-          <h3>Début</h3>${this._champ("Heure de début", "matin", "debut", "time", m.debut)}
-          <h3>Fin</h3>${this._segment("matin", "fin_mode", BORNES, m.fin_mode, "Fin du matin")}${fin}
-          <h3>Jours</h3>${this._jours("matin", m.jours)}` : ""}
+          <h3>Start</h3>${this._champ("Start time", "matin", "debut", "time", m.debut)}
+          <h3>End</h3>${this._segment("matin", "fin_mode", BORNES, m.fin_mode, "Morning end")}${fin}
+          <h3>Days</h3>${this._jours("matin", m.jours)}` : ""}
       </section>`;
   }
 
@@ -413,23 +413,23 @@ class LightsSimulatorPanel extends HTMLElement {
       const action = l.capteur ? (SI_ECLAIREE.find((s) => s[0] === l.si_eclairee) || SI_ECLAIREE[0])[1] : "—";
       return `<tr>
         <td><strong>${esc(l.nom)}</strong><span class="ent">${esc(l.entity_id)}</span></td>
-        <td><span class="tag ${l.utilisee ? "oui" : "non"}">${l.utilisee ? "Oui" : "Non"}</span></td>
+        <td><span class="tag ${l.utilisee ? "oui" : "non"}">${l.utilisee ? "Yes" : "No"}</span></td>
         <td>${esc(l.poids)}</td>
-        <td>${l.capteur ? esc(l.capteur) : "Aucun"}${lux ? `<span class="ent">actuellement ${esc(lux)}</span>` : ""}</td>
+        <td>${l.capteur ? esc(l.capteur) : "None"}${lux ? `<span class="ent">currently ${esc(lux)}</span>` : ""}</td>
         <td class="nowrap">${l.capteur ? `${esc(l.seuil)} lx` : "—"}</td>
         <td>${esc(action)}</td>
-        <td class="nowrap">${l.garder_retour ? "Garder allumée" : "—"}</td>
-        <td class="actions"><button type="button" class="btn" data-action="lampe-tester" data-valeur="${esc(l.id)}">Tester</button><button type="button" class="btn" data-action="lampe-ouvrir" data-valeur="${esc(l.id)}">Modifier</button></td>
+        <td class="nowrap">${l.garder_retour ? "Keep on" : "—"}</td>
+        <td class="actions"><button type="button" class="btn" data-action="lampe-tester" data-valeur="${esc(l.id)}">Test</button><button type="button" class="btn" data-action="lampe-ouvrir" data-valeur="${esc(l.id)}">Edit</button></td>
       </tr>`;
     }).join("");
     return `
       <div class="entete-lampes">
-        <p>Chaque lampe a ses propres réglages : poids, capteur de luminosité facultatif et ce qu'il faut faire quand la pièce est déjà éclairée.</p>
-        <button type="button" class="btn primaire" data-action="lampe-ouvrir" data-valeur="">Ajouter une lampe</button>
+        <p>Each light has its own settings: weight, an optional light sensor and what to do when the room is already lit.</p>
+        <button type="button" class="btn primaire" data-action="lampe-ouvrir" data-valeur="">Add a light</button>
       </div>
       <section class="card large"><div class="defile"><table>
-        <thead><tr><th>Lampe</th><th>Utilisée</th><th>Poids</th><th>Capteur de luminosité</th><th>Seuil</th><th>Si la pièce est déjà éclairée</th><th>Retour de nuit</th><th><span class="masque">Actions</span></th></tr></thead>
-        <tbody>${lignes || `<tr><td colspan="8" class="k">Aucune lampe.</td></tr>`}</tbody>
+        <thead><tr><th>Light</th><th>Used</th><th>Weight</th><th>Light sensor</th><th>Threshold</th><th>If the room is already lit</th><th>Coming home at night</th><th><span class="masque">Actions</span></th></tr></thead>
+        <tbody>${lignes || `<tr><td colspan="8" class="k">No lights.</td></tr>`}</tbody>
       </table></div></section>`;
   }
 
@@ -439,7 +439,7 @@ class LightsSimulatorPanel extends HTMLElement {
     const actions = this._entites((e) => /^(script|scene|automation)\./.test(e.entity_id));
     const etat = this._hass.states[l.capteur];
     const lux = etat && !isNaN(parseFloat(etat.state)) ? parseFloat(etat.state) : null;
-    const bornes = l.poids >= 4 ? "moitié haute de la durée d'allumage" : l.poids <= 2 ? "moitié basse de la durée d'allumage" : "toute la durée d'allumage";
+    const bornes = l.poids >= 4 ? "upper half of the on-time range" : l.poids <= 2 ? "lower half of the on-time range" : "full on-time range";
     const choix = SI_ECLAIREE.map(([v, titre, detail]) => `
       <button type="button" class="opt ${l.si_eclairee === v ? "on" : ""}" aria-pressed="${l.si_eclairee === v}" data-action="lampe-champ" data-cle="si_eclairee" data-valeur="${v}">
         <span class="dot"></span><span><strong>${esc(titre)}</strong><span class="ent">${esc(detail)}</span></span>
@@ -447,35 +447,35 @@ class LightsSimulatorPanel extends HTMLElement {
     const caseACocher = (cle, label) => `<label class="row"><span>${esc(label)}</span><input type="checkbox" data-lampe="${cle}" ${l[cle] ? "checked" : ""}></label>`;
     return `
       <div class="voile">
-        <div class="dialogue" role="dialog" aria-modal="true" aria-label="${l.id ? "Modifier la lampe" : "Ajouter une lampe"}">
-          <div class="dtete"><h2>${l.id ? "Modifier la lampe" : "Ajouter une lampe"}</h2><button type="button" class="fermer" aria-label="Fermer" data-action="lampe-fermer">✕</button></div>
+        <div class="dialogue" role="dialog" aria-modal="true" aria-label="${l.id ? "Edit light" : "Add a light"}">
+          <div class="dtete"><h2>${l.id ? "Edit light" : "Add a light"}</h2><button type="button" class="fermer" aria-label="Close" data-action="lampe-fermer">✕</button></div>
           <div class="dsec">
-            <h3>Lampe</h3>
-            <label class="champ">Entité lumière${this._liste('data-lampe="entity_id"', lumieres, l.entity_id, "À choisir")}</label>
-            <label class="champ">Nom affiché (badge et journal)<input type="text" data-lampe="nom" value="${esc(l.nom)}"></label>
-            ${caseACocher("utilisee", "Utilisée par le simulateur")}
-            <div class="row"><label for="poids">Poids (0 = jamais, 5 = souvent et longtemps)</label><input id="poids" type="number" min="0" max="5" data-lampe="poids" value="${esc(l.poids)}"></div>
-            <div class="info">Poids ${esc(l.poids)} : ${bornes}.</div>
+            <h3>Light</h3>
+            <label class="champ">Light entity${this._liste('data-lampe="entity_id"', lumieres, l.entity_id, "Choose…")}</label>
+            <label class="champ">Display name (badge and log)<input type="text" data-lampe="nom" value="${esc(l.nom)}"></label>
+            ${caseACocher("utilisee", "Used by the simulator")}
+            <div class="row"><label for="poids">Weight (0 = never, 5 = often and for long)</label><input id="poids" type="number" min="0" max="5" data-lampe="poids" value="${esc(l.poids)}"></div>
+            <div class="info">Weight ${esc(l.poids)}: ${bornes}.</div>
           </div>
           <div class="dsec gris">
-            <h3>Luminosité de la pièce (facultatif)</h3>
-            <label class="champ">Capteur de luminosité${this._liste('data-lampe="capteur"', this._capteursLux(), l.capteur, "Aucun")}</label>
+            <h3>Room brightness (optional)</h3>
+            <label class="champ">Light sensor${this._liste('data-lampe="capteur"', this._capteursLux(), l.capteur, "None")}</label>
             ${l.capteur ? `
-              <div class="row"><label for="seuil">Pièce considérée comme éclairée à partir de</label><span><input id="seuil" type="number" data-lampe="seuil" value="${esc(l.seuil)}"> lx</span></div>
-              ${lux !== null ? `<div class="row"><span>En ce moment</span><strong>${lux >= l.seuil ? "Éclairée" : "Sombre"} (${Math.round(lux)} lx)</strong></div>` : ""}
-              <p><strong>Si la pièce est déjà éclairée au moment d'allumer :</strong></p>${choix}
-              ${l.si_eclairee === "action" ? `<label class="champ">Action à lancer (script, scène ou automatisation)${this._liste('data-lampe="action_eclairee"', actions, l.action_eclairee, "À choisir")}</label>` : ""}
-              ${caseACocher("eteindre_si_eclairee", "Éteindre plus tôt si la pièce devient éclairée pendant l'allumage")}` : `<div class="info">Sans capteur, la lampe s'allume toujours quand elle est tirée.</div>`}
+              <div class="row"><label for="seuil">Room counts as lit from</label><span><input id="seuil" type="number" data-lampe="seuil" value="${esc(l.seuil)}"> lx</span></div>
+              ${lux !== null ? `<div class="row"><span>Right now</span><strong>${lux >= l.seuil ? "Lit" : "Dark"} (${Math.round(lux)} lx)</strong></div>` : ""}
+              <p><strong>If the room is already lit when the light is due to turn on:</strong></p>${choix}
+              ${l.si_eclairee === "action" ? `<label class="champ">Action to run (script, scene or automation)${this._liste('data-lampe="action_eclairee"', actions, l.action_eclairee, "Choose…")}</label>` : ""}
+              ${caseACocher("eteindre_si_eclairee", "Turn off early if the room becomes lit while the light is on")}` : `<div class="info">Without a sensor, the light always turns on when it is picked.</div>`}
           </div>
           <div class="dsec">
-            <h3>Actions supplémentaires (facultatif)</h3>
-            <label class="champ">Quand le simulateur allume cette lampe${this._liste('data-lampe="action_allumage"', actions, l.action_allumage, "Aucune")}</label>
-            <label class="champ">Quand le simulateur l'éteint${this._liste('data-lampe="action_extinction"', actions, l.action_extinction, "Aucune")}</label>
-            ${caseACocher("garder_retour", "Garder allumée au retour de nuit")}
+            <h3>Additional actions (optional)</h3>
+            <label class="champ">When the simulator turns this light on${this._liste('data-lampe="action_allumage"', actions, l.action_allumage, "None")}</label>
+            <label class="champ">When the simulator turns it off${this._liste('data-lampe="action_extinction"', actions, l.action_extinction, "None")}</label>
+            ${caseACocher("garder_retour", "Keep on when coming home at night")}
           </div>
           <div class="dpied">
-            ${l.id ? `<button type="button" class="btn danger" data-action="lampe-supprimer">Retirer la lampe</button>` : "<span></span>"}
-            <span><button type="button" class="btn" data-action="lampe-fermer">Annuler</button> <button type="button" class="btn primaire" data-action="lampe-enregistrer">Enregistrer</button></span>
+            ${l.id ? `<button type="button" class="btn danger" data-action="lampe-supprimer">Remove light</button>` : "<span></span>"}
+            <span><button type="button" class="btn" data-action="lampe-fermer">Cancel</button> <button type="button" class="btn primaire" data-action="lampe-enregistrer">Save</button></span>
           </div>
         </div>
       </div>`;
@@ -490,42 +490,42 @@ class LightsSimulatorPanel extends HTMLElement {
     const avecPersonnes = r.declencheur !== "alarme";
     return `
       <section class="card">
-        <h2>Déclenchement (mode Auto)</h2>
-        <p class="sous">La simulation tourne dans une plage quand la maison est vide.</p>
-        <h3>La maison est vide quand…</h3>
-        ${this._segment("general", "declencheur", DECLENCHEURS, r.declencheur, "Déclenchement")}
+        <h2>Trigger (Auto mode)</h2>
+        <p class="sous">The simulation runs during a time window while the house is empty.</p>
+        <h3>The house is empty when…</h3>
+        ${this._segment("general", "declencheur", DECLENCHEURS, r.declencheur, "Trigger")}
         ${avecAlarme ? `
-          <div class="row"><label for="alarme">Alarme</label>${this._liste('id="alarme" data-section="general" data-cle="alarme"', alarmes, r.alarme, "À choisir")}</div>
-          <div class="k petit">États qui comptent comme « absent »</div>
+          <div class="row"><label for="alarme">Alarm</label>${this._liste('id="alarme" data-section="general" data-cle="alarme"', alarmes, r.alarme, "Choose…")}</div>
+          <div class="k petit">States that count as “away”</div>
           <div class="chips">${ETATS_ALARME.map(([v, l]) => {
             const on = (r.etats_absence || []).includes(v);
             return `<button type="button" class="chip ${on ? "on" : ""}" aria-pressed="${on}" data-action="liste" data-section="general" data-cle="etats_absence" data-valeur="${v}">${l}</button>`;
           }).join("")}</div>` : ""}
         ${avecPersonnes ? `
-          <div class="k petit">Personnes (toutes absentes = maison vide)</div>
+          <div class="k petit">People (everyone away = house empty)</div>
           <div class="chips">${personnes.map(([v, l]) => {
             const on = (r.personnes || []).includes(v);
             return `<button type="button" class="chip ${on ? "on" : ""}" aria-pressed="${on}" data-action="liste" data-section="general" data-cle="personnes" data-valeur="${esc(v)}">${esc(l)}</button>`;
-          }).join("") || `<span class="k">Aucune personne dans Home Assistant.</span>`}</div>` : ""}
-        ${this._champ("Délai avant de considérer la maison vide", "general", "delai_vide", "number", r.delai_vide, "min")}
-        <div class="row"><span class="k">Source momentanément indisponible</span><span>garder l'état précédent</span></div>
-        <div class="row"><span class="k">Au retour</span><span>éteindre ses lampes, sauf « garder allumée » la nuit</span></div>
+          }).join("") || `<span class="k">No people in Home Assistant.</span>`}</div>` : ""}
+        ${this._champ("Delay before the house counts as empty", "general", "delai_vide", "number", r.delai_vide, "min")}
+        <div class="row"><span class="k">Source temporarily unavailable</span><span>keep the previous state</span></div>
+        <div class="row"><span class="k">When someone returns</span><span>turn off its lights, except “keep on” lights at night</span></div>
       </section>
       <section class="card">
-        <h2>Rythme</h2>
-        <p class="sous">Durées tirées au hasard à chaque allumage.</p>
-        ${this._champ("Allumage minimum", "rythme", "allumage_min", "number", ry.allumage_min, "min")}
-        ${this._champ("Allumage maximum", "rythme", "allumage_max", "number", ry.allumage_max, "min")}
-        ${this._champ("Pause entre deux tentatives, minimum", "rythme", "pause_min", "number", ry.pause_min, "min")}
-        ${this._champ("Pause entre deux tentatives, maximum", "rythme", "pause_max", "number", ry.pause_max, "min")}
-        ${this._champ("Lampes allumées en même temps, maximum", "rythme", "simultanees", "number", ry.simultanees)}
+        <h2>Rhythm</h2>
+        <p class="sous">Durations are drawn at random each time a light turns on.</p>
+        ${this._champ("Minimum on time", "rythme", "allumage_min", "number", ry.allumage_min, "min")}
+        ${this._champ("Maximum on time", "rythme", "allumage_max", "number", ry.allumage_max, "min")}
+        ${this._champ("Minimum pause between attempts", "rythme", "pause_min", "number", ry.pause_min, "min")}
+        ${this._champ("Maximum pause between attempts", "rythme", "pause_max", "number", ry.pause_max, "min")}
+        ${this._champ("Maximum lights on at the same time", "rythme", "simultanees", "number", ry.simultanees)}
       </section>
       <section class="card">
-        <h2>Contrôle des lampes</h2>
-        <p class="sous">Une lampe qui ne répond pas est mise de côté.</p>
-        ${this._champ("Attendre la confirmation de l'allumage", "rythme", "confirmation_s", "number", ry.confirmation_s, "s")}
-        ${this._champ("Écarter une lampe sans réponse pendant", "rythme", "ecart_min", "number", ry.ecart_min, "min")}
-        <div class="row"><span class="k">Après un redémarrage de Home Assistant</span><span>reprendre le temps restant</span></div>
+        <h2>Light check</h2>
+        <p class="sous">A light that does not respond is set aside.</p>
+        ${this._champ("Wait for confirmation that the light is on", "rythme", "confirmation_s", "number", ry.confirmation_s, "s")}
+        ${this._champ("Set aside an unresponsive light for", "rythme", "ecart_min", "number", ry.ecart_min, "min")}
+        <div class="row"><span class="k">After a Home Assistant restart</span><span>resume the remaining time</span></div>
       </section>`;
   }
 
@@ -534,42 +534,42 @@ class LightsSimulatorPanel extends HTMLElement {
       .map((e) => `<tr><td><code>${esc(e.entity_id)}</code></td><td>${esc(e.nom)}</td><td class="k">${esc(lisible(e.etat))}</td></tr>`)
       .join("");
     return `<section class="card large">
-      <h2>Entités créées par Lights Simulator</h2>
-      <div class="defile"><table><thead><tr><th>Entité</th><th>Nom</th><th>État</th></tr></thead><tbody>${lignes}</tbody></table></div>
-      <p class="k petit">Les réglages (plages, rythme, capteurs, actions) sont gardés dans l'intégration et modifiés depuis ce panneau ; ils ne créent pas d'entités supplémentaires.</p>
+      <h2>Entities created by Lights Simulator</h2>
+      <div class="defile"><table><thead><tr><th>Entity</th><th>Name</th><th>State</th></tr></thead><tbody>${lignes}</tbody></table></div>
+      <p class="k petit">The settings (time windows, rhythm, sensors, actions) are stored in the integration and changed from this panel; they do not create additional entities.</p>
     </section>`;
   }
 
   _sauvegarde() {
     const liste = this._donnees.sauvegardes
       .map((s) => `<tr>
-        <td><strong>${esc(s.nom)}</strong><span class="ent">${esc(dateCourte(s.date))} · version ${esc(s.version || "?")} · ${s.lampes} lampe(s)</span></td>
+        <td><strong>${esc(s.nom)}</strong><span class="ent">${esc(dateCourte(s.date))} · version ${esc(s.version || "?")} · ${s.lampes} light(s)</span></td>
         <td class="actions">
-          <button type="button" class="btn" data-action="sauvegarde-restaurer" data-valeur="${esc(s.id)}">Restaurer</button>
-          <button type="button" class="btn" data-action="telecharger" data-valeur="${esc(s.id)}">Télécharger</button>
-          <button type="button" class="btn danger" data-action="sauvegarde-supprimer" data-valeur="${esc(s.id)}" aria-label="Supprimer ${esc(s.nom)}">Supprimer</button>
+          <button type="button" class="btn" data-action="sauvegarde-restaurer" data-valeur="${esc(s.id)}">Restore</button>
+          <button type="button" class="btn" data-action="telecharger" data-valeur="${esc(s.id)}">Download</button>
+          <button type="button" class="btn danger" data-action="sauvegarde-supprimer" data-valeur="${esc(s.id)}" aria-label="Delete ${esc(s.nom)}">Delete</button>
         </td></tr>`)
       .join("");
     return `
       <section class="card">
-        <h2>Sauvegarder la configuration</h2>
-        <p class="sous">Garde une copie de tous les réglages (plages, rythme, lampes, capteurs, actions) dans Home Assistant. Les 10 dernières sont conservées.</p>
-        <div class="row"><label for="nom-sauvegarde">Nom (facultatif)</label><input id="nom-sauvegarde" type="text" placeholder="Ex. : réglages d'hiver" class="large"></div>
-        <div class="boutons"><button type="button" class="btn primaire" data-action="sauvegarde-creer">Créer une sauvegarde</button></div>
+        <h2>Back up the configuration</h2>
+        <p class="sous">Keeps a copy of all settings (time windows, rhythm, lights, sensors, actions) in Home Assistant. The last 10 are kept.</p>
+        <div class="row"><label for="nom-sauvegarde">Name (optional)</label><input id="nom-sauvegarde" type="text" placeholder="E.g. winter settings" class="large"></div>
+        <div class="boutons"><button type="button" class="btn primaire" data-action="sauvegarde-creer">Create a backup</button></div>
       </section>
       <section class="card">
-        <h2>Fichier</h2>
-        <p class="sous">Pour garder la configuration hors de Home Assistant ou la copier sur une autre installation.</p>
+        <h2>File</h2>
+        <p class="sous">To keep the configuration outside Home Assistant or copy it to another installation.</p>
         <div class="boutons">
-          <button type="button" class="btn" data-action="telecharger" data-valeur="">Télécharger la configuration actuelle</button>
-          <button type="button" class="btn" data-action="importer">Importer un fichier…</button>
+          <button type="button" class="btn" data-action="telecharger" data-valeur="">Download the current configuration</button>
+          <button type="button" class="btn" data-action="importer">Import a file…</button>
           <input id="fichier" type="file" accept="application/json,.json" hidden>
         </div>
-        <p class="k petit">Avant chaque restauration ou import, une sauvegarde « Avant… » de la configuration actuelle est créée automatiquement.</p>
+        <p class="k petit">Before every restore or import, a “Before…” backup of the current configuration is created automatically.</p>
       </section>
       <section class="card large">
-        <h2>Sauvegardes enregistrées</h2>
-        <div class="defile"><table><tbody>${liste || `<tr><td class="k">Aucune sauvegarde pour l'instant.</td></tr>`}</tbody></table></div>
+        <h2>Saved backups</h2>
+        <div class="defile"><table><tbody>${liste || `<tr><td class="k">No backups yet.</td></tr>`}</tbody></table></div>
       </section>`;
   }
 
@@ -579,7 +579,7 @@ class LightsSimulatorPanel extends HTMLElement {
     if (!this.shadowRoot) return;
     let contenu;
     if (this._erreur && !this._donnees) contenu = `<section class="card"><h2>Lights Simulator</h2><p>${esc(this._erreur)}</p></section>`;
-    else if (!this._donnees) contenu = `<section class="card"><p class="k">Chargement…</p></section>`;
+    else if (!this._donnees) contenu = `<section class="card"><p class="k">Loading…</p></section>`;
     else contenu = {
       fonctionnement: () => this._fonctionnement(),
       plages: () => this._plages(),
@@ -596,7 +596,7 @@ class LightsSimulatorPanel extends HTMLElement {
           ${this._narrow ? `<button type="button" class="menu" aria-label="Menu" onclick="this.getRootNode().host.dispatchEvent(new Event('hass-toggle-menu',{bubbles:true,composed:true}))">☰</button>` : ""}
           <h1>Lights Simulator</h1><span class="k">${esc(version)}</span>
         </div>
-        <nav aria-label="Onglets">${ONGLETS.map(([v, l]) => `<button type="button" class="onglet ${v === this._onglet ? "on" : ""}" aria-current="${v === this._onglet ? "page" : "false"}" data-action="onglet" data-valeur="${v}">${l}</button>`).join("")}</nav>
+        <nav aria-label="Tabs">${ONGLETS.map(([v, l]) => `<button type="button" class="onglet ${v === this._onglet ? "on" : ""}" aria-current="${v === this._onglet ? "page" : "false"}" data-action="onglet" data-valeur="${v}">${l}</button>`).join("")}</nav>
       </div>
       ${this._message ? `<div class="message" role="status">${esc(this._message)}</div>` : ""}
       <main class="${["lampes", "entites"].includes(this._onglet) ? "pile" : "grille"}">${contenu}</main>

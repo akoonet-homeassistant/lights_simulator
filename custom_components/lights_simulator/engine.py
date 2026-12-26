@@ -229,7 +229,7 @@ class Moteur:
             if actif and not self.actif:
                 self.demarree = maintenant.timestamp()
                 self.prochain = maintenant.timestamp() + 60
-                self._noter("Simulation démarrée")
+                self._noter("Simulation started")
             elif not actif and self.actif:
                 await self._arreter_simulation()
             self.actif = actif
@@ -294,10 +294,10 @@ class Moteur:
     def condition_auto(self) -> str:
         """Ce qui déclenche le mode Auto, en clair."""
         return {
-            DECL_ALARME: "si alarme armée",
-            DECL_PERSONNES: "si tout le monde est absent",
-            DECL_LES_DEUX: "si alarme armée ou tout le monde absent",
-        }.get(self.reglages.get("declencheur", DECL_ALARME), "si alarme armée")
+            DECL_ALARME: "if alarm is armed",
+            DECL_PERSONNES: "if everyone is away",
+            DECL_LES_DEUX: "if alarm is armed or everyone is away",
+        }.get(self.reglages.get("declencheur", DECL_ALARME), "if alarm is armed")
 
     def _valeur_lux(self, entity_id: str | None) -> float | None:
         if not entity_id:
@@ -428,13 +428,13 @@ class Moteur:
             lux = self._valeur_lux(lampe.get("capteur"))
             eclairee = lux is not None and lux >= float(lampe.get("seuil", 50))
             if eclairee:
-                texte = f"{lampe['nom']} : pièce déjà éclairée ({lux:.0f} lx ≥ {float(lampe.get('seuil', 50)):.0f} lx)"
+                texte = f"{lampe['nom']}: room already lit ({lux:.0f} lx ≥ {float(lampe.get('seuil', 50)):.0f} lx)"
                 if lampe.get("si_eclairee", SI_ECLAIREE_AUTRE) == SI_ECLAIREE_AUTRE:
-                    self._noter(texte + ", autre lampe tirée")
+                    self._noter(texte + ", another light picked")
                     continue
                 if lampe.get("si_eclairee") == SI_ECLAIREE_ACTION:
                     await self._lancer_action(lampe.get("action_eclairee"))
-                    self._noter(texte + ", action lancée à la place")
+                    self._noter(texte + ", action run instead")
                     return
             duree = logic.tirer_duree(int(lampe["poids"]), ry["allumage_min"], ry["allumage_max"], self.rng)
             duree = logic.plafonner(duree, self.fin_seance, maintenant, self.rng)
@@ -469,13 +469,13 @@ class Moteur:
             ecart = int(ry.get("ecart_min", 30))
             self.echecs[entity_id] = dt_util.now().timestamp() + ecart * 60
             self.prochain = dt_util.now().timestamp() + 60
-            self._noter(f"{lampe['nom']} : pas de réponse, lampe écartée {ecart} min")
+            self._noter(f"{lampe['nom']}: no response, light set aside for {ecart} min")
             return
         fin = dt_util.now().timestamp() + duree * 60
         self.allumees[entity_id] = fin
         self._programmer_extinction(entity_id, fin)
         await self._lancer_action(lampe.get("action_allumage"))
-        self._noter(f"{lampe['nom']} : allumée pour {duree} min")
+        self._noter(f"{lampe['nom']}: on for {duree} min")
 
     async def _eteindre(self, entity_id: str, noter: bool = True) -> None:
         self.allumees.pop(entity_id, None)
@@ -486,7 +486,7 @@ class Moteur:
         if lampe:
             await self._lancer_action(lampe.get("action_extinction"))
         if noter:
-            self._noter(f"{lampe['nom'] if lampe else entity_id} : éteinte")
+            self._noter(f"{lampe['nom'] if lampe else entity_id}: turned off")
 
     async def _eteindre_pieces_eclairees(self) -> None:
         for entity_id in list(self.allumees):
@@ -496,7 +496,7 @@ class Moteur:
             lux = self._valeur_lux(lampe.get("capteur"))
             if lux is not None and lux >= float(lampe.get("seuil", 50)):
                 await self._eteindre(entity_id, noter=False)
-                self._noter(f"{lampe['nom']} : éteinte plus tôt, pièce éclairée ({lux:.0f} lx)")
+                self._noter(f"{lampe['nom']}: turned off early, room lit ({lux:.0f} lx)")
 
     def _programmer_extinction(self, entity_id: str, fin: float) -> None:
         if annuler := self._minuteries.pop(entity_id, None):
@@ -532,11 +532,11 @@ class Moteur:
             else:
                 await self._eteindre(entity_id, noter=False)
         if retour:
-            texte = "Retour : lumières du simulateur éteintes"
+            texte = "Back home: simulator lights turned off"
             if gardees:
-                texte += " sauf " + ", ".join(gardees)
+                texte += " except " + ", ".join(gardees)
         else:
-            texte = "Simulation arrêtée"
+            texte = "Simulation stopped"
         self._noter(texte)
 
     async def _lancer_action(self, entity_id: str | None) -> None:
@@ -550,7 +550,7 @@ class Moteur:
         try:
             await self.hass.services.async_call(domaine, service, donnees, blocking=True)
         except Exception as err:  # noqa: BLE001 — une lampe en panne ne doit pas bloquer le moteur
-            _LOGGER.warning("Lights Simulator : %s.%s %s a échoué : %s", domaine, service, donnees, err)
+            _LOGGER.warning("Lights Simulator: %s.%s %s failed: %s", domaine, service, donnees, err)
 
     # ------------------------------------------------------------ mode, journal
 
@@ -590,7 +590,7 @@ class Moteur:
         maintenant = dt_util.now()
         sauvegarde = {
             "id": maintenant.strftime("%Y%m%d%H%M%S%f"),
-            "nom": (nom or "").strip() or f"Sauvegarde du {maintenant.strftime('%d/%m/%Y %H:%M')}",
+            "nom": (nom or "").strip() or f"Backup of {maintenant.strftime('%d/%m/%Y %H:%M')}",
             "date": maintenant.isoformat(),
             "version": VERSION,
             "reglages": self.reglages,
@@ -609,7 +609,7 @@ class Moteur:
 
     async def async_restaurer(self, reglages: dict, origine: str) -> None:
         """Remplace la configuration (sauvegarde ou fichier importé), après une copie de sécurité."""
-        await self.async_creer_sauvegarde(f"Avant {origine}")
+        await self.async_creer_sauvegarde(f"Before {origine}")
         propres = fusion(reglages_par_defaut(), reglages)
         # Les entités des lampes qui disparaissent sont retirées.
         gardees = {l["id"] for l in propres.get("lampes", [])}
@@ -620,7 +620,7 @@ class Moteur:
                 lampe_id = entree.unique_id[len(prefixe):].rsplit("_", 1)[0]
                 if lampe_id not in gardees:
                     registre.async_remove(entree.entity_id)
-        self._noter(f"Configuration restaurée ({origine})")
+        self._noter(f"Configuration restored ({origine})")
         await self.async_maj_reglages(propres, recharger=True)
 
     # ------------------------------------------------------------- persistance
@@ -657,32 +657,32 @@ class Moteur:
     def texte_etat(self) -> str:
         """État lisible."""
         if self.mode == MODE_ARRET:
-            return "Arrêté"
+            return "Off"
         if self.actif:
-            return "En cours"
+            return "Running"
         if self.mode == MODE_AUTO and self.plage and not self.vide:
-            return "En veille (maison occupée)"
-        return "En attente de la plage"
+            return "Standby (house occupied)"
+        return "Waiting for time window"
 
     def texte_demarrage(self) -> str:
         """Heure de démarrage réelle ou prévue."""
         if self.mode == MODE_ARRET:
-            return "Simulateur arrêté"
+            return "Simulator off"
         if self.actif and self.demarree:
-            return "Démarrée à " + dt_util.as_local(dt_util.utc_from_timestamp(self.demarree)).strftime("%H:%M")
+            return "Started at " + dt_util.as_local(dt_util.utc_from_timestamp(self.demarree)).strftime("%H:%M")
         if self.plage:
-            return "Dès que la maison sera vide"
+            return "As soon as the house is empty"
         prochain = self.prochain_demarrage()
         if prochain is None:
-            return "Pas de démarrage prévu"
+            return "No start planned"
         moment, matin, texte_lux = prochain
         suffixe = " " + self.condition_auto() if self.mode == MODE_AUTO else ""
         aujourdhui = dt_util.now().date()
         ecart = (moment.date() - aujourdhui).days
-        jour = "" if ecart == 0 else ("demain " if ecart == 1 else JOURS_LONGS[moment.weekday()] + " ")
+        jour = "" if ecart == 0 else ("tomorrow " if ecart == 1 else JOURS_LONGS[moment.weekday()] + " ")
         if texte_lux:
-            return f"Prévu {jour}{texte_lux}{suffixe}".replace("  ", " ")
-        return f"Prévu {jour}à {moment.strftime('%H:%M')}{' (matin)' if matin else ''}{suffixe}"
+            return f"Planned {jour}{texte_lux}{suffixe}".replace("  ", " ")
+        return f"Planned {jour}at {moment.strftime('%H:%M')}{' (morning)' if matin else ''}{suffixe}"
 
     def prochain_demarrage(self) -> tuple[datetime, bool, str | None] | None:
         """Prochain début de séance : (moment, est_le_matin, texte si dépend de la luminosité)."""
@@ -700,7 +700,7 @@ class Moteur:
                     if maintenant < fin:
                         seuil = r["soir"].get("lux_seuil", 30)
                         candidats.append((max(pas_avant, maintenant), False,
-                                          f"dès que la luminosité passe sous {seuil} lx (pas avant {pas_avant.strftime('%H:%M')})"))
+                                          f"as soon as brightness drops below {seuil} lx (not before {pas_avant.strftime('%H:%M')})"))
                         break
                 elif debut is not None and debut < fin and maintenant < fin:
                     candidats.append((max(debut, maintenant), False, None))
@@ -735,7 +735,7 @@ class Moteur:
     def texte_lampes(self) -> str:
         """« Salon · 20 min, Séjour · 41 min » ou « Aucune »."""
         lampes = self.lampes_allumees()
-        return ", ".join(f"{l['nom']} · {l['reste']} min" for l in lampes) if lampes else "Aucune"
+        return ", ".join(f"{l['nom']} · {l['reste']} min" for l in lampes) if lampes else "None"
 
     def texte_soleil(self, evenement: str) -> str:
         """Heure du lever ou du coucher du jour, et celle du lendemain une fois passée."""
@@ -746,7 +746,7 @@ class Moteur:
             return "—"
         texte = aujourdhui.strftime("%H:%M")
         if maintenant >= aujourdhui and demain is not None:
-            texte += " · demain " + demain.strftime("%H:%M")
+            texte += " · tomorrow " + demain.strftime("%H:%M")
         return texte
 
     def instantane(self) -> dict:

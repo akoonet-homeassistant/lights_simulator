@@ -26,7 +26,7 @@ class Poids(EntiteLampe, NumberEntity):
     _attr_mode = NumberMode.SLIDER
 
     def __init__(self, moteur, lampe: dict) -> None:
-        super().__init__(moteur, lampe, "poids", f"{lampe['nom']} poids")
+        super().__init__(moteur, lampe, "poids", f"{lampe['nom']} weight")
 
     @property
     def native_value(self) -> float:

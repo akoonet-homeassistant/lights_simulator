@@ -14,9 +14,9 @@ from .entity import EntiteLampe, EntiteSimulateur
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, ajouter: AddEntitiesCallback) -> None:
     moteur = hass.data[DOMAIN][entry.entry_id]
     entites: list = [
-        Indicateur(moteur, "actif", "Actif", "mdi:home-lightbulb", lambda m: m.actif),
-        Indicateur(moteur, "maison_vide", "Maison vide", "mdi:home-export-outline", lambda m: m.vide),
-        Indicateur(moteur, "plage", "Plage", "mdi:clock-time-eight-outline", lambda m: m.plage),
+        Indicateur(moteur, "actif", "Running", "mdi:home-lightbulb", lambda m: m.actif),
+        Indicateur(moteur, "maison_vide", "House empty", "mdi:home-export-outline", lambda m: m.vide),
+        Indicateur(moteur, "plage", "Time window", "mdi:clock-time-eight-outline", lambda m: m.plage),
     ]
     entites += [Eclairee(moteur, l) for l in moteur.reglages["lampes"] if l.get("capteur")]
     ajouter(entites)
@@ -41,7 +41,7 @@ class Eclairee(EntiteLampe, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.LIGHT
 
     def __init__(self, moteur, lampe: dict) -> None:
-        super().__init__(moteur, lampe, "eclairee", f"{lampe['nom']} éclairée")
+        super().__init__(moteur, lampe, "eclairee", f"{lampe['nom']} room lit")
 
     @property
     def available(self) -> bool:

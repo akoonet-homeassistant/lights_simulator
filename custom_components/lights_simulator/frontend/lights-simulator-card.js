@@ -1,6 +1,6 @@
 // Lights Simulator — carte Lovelace compacte (type: custom:lights-simulator-card).
 
-const LS_MODES = [["Arrêt", "Arrêt"], ["Auto", "Auto"], ["Forcé", "Forcé"]];
+const LS_MODES = [["Off", "Off"], ["Auto", "Auto"], ["Forced", "Forced"]];
 const lsEsc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -24,8 +24,8 @@ class LightsSimulatorCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     const p = this._config.prefixe;
-    const ids = ["select", "sensor.etat", "sensor.demarrage", "sensor.lampes_allumees", "sensor.derniere_action",
-      "sensor.lever_du_soleil", "sensor.coucher_du_soleil", "binary_sensor.actif"];
+    const ids = ["select", "sensor.status", "sensor.start", "sensor.lights_on", "sensor.last_action",
+      "sensor.sunrise", "sensor.sunset", "binary_sensor.running"];
     const signature = ids.map((i) => this._etat(i)?.last_updated).join("|");
     if (signature !== this._signature) {
       this._signature = signature;
@@ -59,7 +59,7 @@ class LightsSimulatorCard extends HTMLElement {
   // Heure d'arrêt dans le fuseau de Home Assistant (pas celui du navigateur)
   _heure(iso) {
     try {
-      return new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: this._hass.config?.time_zone });
+      return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: this._hass.config?.time_zone });
     } catch (e) {
       return "";
     }
@@ -67,10 +67,10 @@ class LightsSimulatorCard extends HTMLElement {
 
   // Une ligne par lampe allumée par le simulateur, avec son heure d'arrêt
   _lampes() {
-    const lampes = this._etat("sensor.lampes_allumees")?.attributes?.lampes || [];
-    if (!lampes.length) return `<div class="row"><span class="k">Lampes allumées</span><span>Aucune</span></div>`;
-    return `<div class="lampes"><span class="k">Lampes allumées</span>${lampes.map((l) =>
-      `<div class="lampe"><span>${lsEsc(l.nom)}</span><span class="fin">jusqu'à ${lsEsc(this._heure(l.fin))} <span class="k">· ${lsEsc(l.reste)} min</span></span></div>`).join("")}</div>`;
+    const lampes = this._etat("sensor.lights_on")?.attributes?.lampes || [];
+    if (!lampes.length) return `<div class="row"><span class="k">Lights on</span><span>None</span></div>`;
+    return `<div class="lampes"><span class="k">Lights on</span>${lampes.map((l) =>
+      `<div class="lampe"><span>${lsEsc(l.nom)}</span><span class="fin">until ${lsEsc(this._heure(l.fin))} <span class="k">· ${lsEsc(l.reste)} min</span></span></div>`).join("")}</div>`;
   }
 
   _clic(e) {
@@ -88,10 +88,10 @@ class LightsSimulatorCard extends HTMLElement {
     if (!this.shadowRoot || !this._hass) return;
     const mode = this._etat("select");
     if (!mode) {
-      this.shadowRoot.innerHTML = `<ha-card><div style="padding:16px">Entités Lights Simulator introuvables (préfixe « ${lsEsc(this._config.prefixe)} »).</div></ha-card>`;
+      this.shadowRoot.innerHTML = `<ha-card><div style="padding:16px">Lights Simulator entities not found (prefix “${lsEsc(this._config.prefixe)}”).</div></ha-card>`;
       return;
     }
-    const actif = this._texte("binary_sensor.actif") === "on";
+    const actif = this._texte("binary_sensor.running") === "on";
     this.shadowRoot.innerHTML = `
       <style>
         ha-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -111,17 +111,17 @@ class LightsSimulatorCard extends HTMLElement {
       <ha-card>
         <div class="tete">
           <div class="icone"><ha-icon icon="mdi:home-lightbulb"></ha-icon></div>
-          <div><h2>${lsEsc(this._config.titre)}</h2><div class="k">${lsEsc(this._texte("sensor.etat"))}</div></div>
+          <div><h2>${lsEsc(this._config.titre)}</h2><div class="k">${lsEsc(this._texte("sensor.status"))}</div></div>
         </div>
         <div class="seg" role="group" aria-label="Mode">${LS_MODES.map(([v, l]) =>
           `<button type="button" class="${mode.state === v ? "on" : ""}" aria-pressed="${mode.state === v}" data-action="mode" data-valeur="${lsEsc(v)}">${l}</button>`).join("")}</div>
         <div>
-          <div class="row"><span class="k">Démarrage</span><span>${lsEsc(this._texte("sensor.demarrage"))}</span></div>
-          <div class="row"><span class="k">Soleil</span><span>lever ${lsEsc(this._prochain("sensor.lever_du_soleil"))} · coucher ${lsEsc(this._prochain("sensor.coucher_du_soleil"))}</span></div>
+          <div class="row"><span class="k">Start</span><span>${lsEsc(this._texte("sensor.start"))}</span></div>
+          <div class="row"><span class="k">Sun</span><span>sunrise ${lsEsc(this._prochain("sensor.sunrise"))} · sunset ${lsEsc(this._prochain("sensor.sunset"))}</span></div>
           ${this._lampes()}
-          <div class="row"><span class="k">Dernière action</span><span>${lsEsc(this._texte("sensor.derniere_action"))}</span></div>
+          <div class="row"><span class="k">Last action</span><span>${lsEsc(this._texte("sensor.last_action"))}</span></div>
         </div>
-        <button type="button" class="lien" data-action="reglages">Ouvrir les réglages</button>
+        <button type="button" class="lien" data-action="reglages">Open settings</button>
       </ha-card>`;
   }
 }
@@ -137,7 +137,7 @@ const lsDefinir = () => {
   window.customCards.push({
     type: "lights-simulator-card",
     name: "Lights Simulator",
-    description: "Mode, état, démarrage et lampes allumées du simulateur de présence.",
+    description: "Mode, status, start time and lit lights of the presence simulator.",
   });
 };
 if (window.customElements.get("home-assistant")) {

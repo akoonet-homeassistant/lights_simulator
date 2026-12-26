@@ -18,14 +18,14 @@ from .entity import EntiteSimulateur
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, ajouter: AddEntitiesCallback) -> None:
     m = hass.data[DOMAIN][entry.entry_id]
     ajouter([
-        Texte(m, "etat", "État", "mdi:home-lightbulb-outline", lambda m: m.texte_etat()),
-        Texte(m, "demarrage", "Démarrage", "mdi:clock-start", lambda m: m.texte_demarrage()),
+        Texte(m, "etat", "Status", "mdi:home-lightbulb-outline", lambda m: m.texte_etat()),
+        Texte(m, "demarrage", "Start", "mdi:clock-start", lambda m: m.texte_demarrage()),
         FinCeSoir(m),
         LampesAllumees(m),
         DerniereAction(m),
-        Texte(m, "lever_du_soleil", "Lever du soleil", "mdi:weather-sunset-up",
+        Texte(m, "lever_du_soleil", "Sunrise", "mdi:weather-sunset-up",
               lambda m: m.texte_soleil(SUN_EVENT_SUNRISE)),
-        Texte(m, "coucher_du_soleil", "Coucher du soleil", "mdi:weather-sunset-down",
+        Texte(m, "coucher_du_soleil", "Sunset", "mdi:weather-sunset-down",
               lambda m: m.texte_soleil(SUN_EVENT_SUNSET)),
     ])
 
@@ -50,7 +50,7 @@ class FinCeSoir(EntiteSimulateur, SensorEntity):
     _attr_icon = "mdi:clock-end"
 
     def __init__(self, moteur) -> None:
-        super().__init__(moteur, "fin_ce_soir", "Fin ce soir")
+        super().__init__(moteur, "fin_ce_soir", "End tonight")
 
     @property
     def native_value(self) -> datetime | None:
@@ -63,7 +63,7 @@ class LampesAllumees(EntiteSimulateur, SensorEntity):
     _attr_icon = "mdi:lightbulb-group"
 
     def __init__(self, moteur) -> None:
-        super().__init__(moteur, "lampes_allumees", "Lampes allumées")
+        super().__init__(moteur, "lampes_allumees", "Lights on")
 
     @property
     def native_value(self) -> str:
@@ -80,7 +80,7 @@ class DerniereAction(EntiteSimulateur, SensorEntity):
     _attr_icon = "mdi:text-box-outline"
 
     def __init__(self, moteur) -> None:
-        super().__init__(moteur, "derniere_action", "Dernière action")
+        super().__init__(moteur, "derniere_action", "Last action")
 
     @property
     def native_value(self) -> str | None:

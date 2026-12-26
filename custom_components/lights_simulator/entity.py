@@ -24,7 +24,7 @@ class EntiteSimulateur(Entity):
             identifiers={(DOMAIN, moteur.entry.entry_id)},
             name=NOM_APPAREIL,
             manufacturer="akoonet",
-            model="Simulation de présence",
+            model="Presence simulation",
             sw_version=VERSION,
             # Lien « Ouvrir » sur la fiche de l'appareil : mène au panneau même s'il est masqué
             configuration_url=f"homeassistant://{PANEL_URL}",

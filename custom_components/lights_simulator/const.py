@@ -24,7 +24,7 @@ MODE_ARRET = "arret"
 MODE_AUTO = "auto"
 MODE_FORCE = "force"
 MODES = [MODE_ARRET, MODE_AUTO, MODE_FORCE]
-MODE_LIBELLES = {MODE_ARRET: "Arrêt", MODE_AUTO: "Auto", MODE_FORCE: "Forcé"}
+MODE_LIBELLES = {MODE_ARRET: "Off", MODE_AUTO: "Auto", MODE_FORCE: "Forced"}
 
 BORNE_SOLEIL = "soleil"
 BORNE_FIXE = "fixe"
@@ -42,7 +42,7 @@ SI_ECLAIREE_ACTION = "action"
 SI_ECLAIREE = [SI_ECLAIREE_AUTRE, SI_ECLAIREE_QUAND_MEME, SI_ECLAIREE_ACTION]
 
 JOURS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"]
-JOURS_LONGS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+JOURS_LONGS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 JOURNAL_MAX = 30
 

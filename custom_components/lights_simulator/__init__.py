@@ -78,5 +78,5 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
         try:
             await hass.services.async_call("light", "turn_off", {"entity_id": entity_id}, blocking=True)
         except Exception as err:  # noqa: BLE001
-            _LOGGER.debug("Extinction de %s impossible à la suppression : %s", entity_id, err)
+            _LOGGER.debug("Could not turn off %s during removal: %s", entity_id, err)
     await store.async_remove()

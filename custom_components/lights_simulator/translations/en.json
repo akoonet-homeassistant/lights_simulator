@@ -3,13 +3,13 @@
     "step": {
       "user": {
         "title": "Lights Simulator",
-        "description": "Randomly turns your lights on and off while the house is empty. Time windows, rhythm, light sensors and backups are set afterwards in the « Lights Simulator » panel.",
+        "description": "Randomly turns your lights on and off while the house is empty. Time windows, rhythm, light sensors and backups are set afterwards in the “Lights Simulator” panel.",
         "data": {
           "declencheur": "What triggers Auto mode",
           "alarme": "Alarm",
           "personnes": "People",
           "lampes": "Lights to use",
-          "importer": "Import my current settings (« Simulateur présence » helpers)"
+          "importer": "Import my current settings (“Simulateur présence” helpers)"
         },
         "data_description": {
           "alarme": "Used when the alarm triggers the simulation.",
@@ -41,7 +41,7 @@
     "step": {
       "init": {
         "title": "Lights Simulator",
-        "description": "**[Open Lights Simulator settings](/lights-simulator)**\n\nSimulator settings are made in this panel. When hidden from the sidebar, it stays reachable through this link, the Lights Simulator device's \"Visit\" link, the Lovelace card (\"Ouvrir les réglages\" button) or at /lights-simulator.",
+        "description": "**[Open Lights Simulator settings](/lights-simulator)**\n\nSimulator settings are made in this panel. When hidden from the sidebar, it stays reachable through this link, the Lights Simulator device's \"Visit\" link, the Lovelace card (\"Open settings\" button) or at /lights-simulator.",
         "data": {
           "barre_laterale": "Show Lights Simulator in the sidebar"
         }

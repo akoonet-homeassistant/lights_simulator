@@ -35,16 +35,16 @@ def _valeurs_propres(section: str, valeurs: dict) -> dict:
     propres: dict = {}
     for cle, val in valeurs.items():
         if cle not in modele:
-            raise vol.Invalid(f"Réglage inconnu : {cle}")
+            raise vol.Invalid(f"Unknown setting: {cle}")
         defaut = modele[cle]
         if val is None:
             if cle in EFFACABLES:
                 propres[cle] = None
             continue
         if cle == "declencheur" and val not in DECLENCHEURS:
-            raise vol.Invalid("Déclencheur invalide")
+            raise vol.Invalid("Invalid trigger")
         if cle in ("debut_mode", "fin_mode") and val not in BORNES:
-            raise vol.Invalid(f"{cle} invalide")
+            raise vol.Invalid(f"Invalid {cle}")
         if isinstance(defaut, bool):
             propres[cle] = bool(val)
         elif isinstance(defaut, int):
@@ -53,7 +53,7 @@ def _valeurs_propres(section: str, valeurs: dict) -> dict:
             propres[cle] = vol.Coerce(float)(val)
         elif isinstance(defaut, list):
             if not isinstance(val, list):
-                raise vol.Invalid(f"{cle} doit être une liste")
+                raise vol.Invalid(f"{cle} must be a list")
             propres[cle] = sorted({int(v) for v in val if 0 <= int(v) <= 6}) if cle == "jours" else [str(v) for v in val]
         else:
             propres[cle] = str(val)
@@ -66,7 +66,7 @@ def _moteur(hass: HomeAssistant) -> Moteur | None:
 
 
 def _sans_moteur(connection, msg) -> None:
-    connection.send_error(msg["id"], "non_configure", "Lights Simulator n'est pas configuré")
+    connection.send_error(msg["id"], "non_configure", "Lights Simulator is not set up")
 
 
 def _resume_sauvegardes(moteur: Moteur) -> list[dict]:
@@ -185,13 +185,13 @@ async def ws_lampe_enregistrer(hass: HomeAssistant, connection, msg: dict) -> No
         connection.send_error(msg["id"], "invalide", str(err))
         return
     if not lampe["entity_id"].startswith("light."):
-        connection.send_error(msg["id"], "invalide", "L'entité doit être une lumière (light.*)")
+        connection.send_error(msg["id"], "invalide", "The entity must be a light (light.*)")
         return
     reglages = moteur.reglages
     lampes = reglages["lampes"]
     existante = next((l for l in lampes if l["id"] == lampe.get("id")), None)
     if any(l["entity_id"] == lampe["entity_id"] and l is not existante for l in lampes):
-        connection.send_error(msg["id"], "doublon", "Cette lumière est déjà dans la liste")
+        connection.send_error(msg["id"], "doublon", "This light is already in the list")
         return
     if existante is None:
         base = slugify(lampe["nom"]) or "lampe"
@@ -221,7 +221,7 @@ async def ws_lampe_supprimer(hass: HomeAssistant, connection, msg: dict) -> None
     lampe_id = msg["lampe_id"]
     lampe = next((l for l in reglages["lampes"] if l["id"] == lampe_id), None)
     if lampe is None:
-        connection.send_error(msg["id"], "introuvable", "Lampe introuvable")
+        connection.send_error(msg["id"], "introuvable", "Light not found")
         return
     reglages["lampes"] = [l for l in reglages["lampes"] if l["id"] != lampe_id]
     registre = er.async_get(hass)
@@ -279,9 +279,9 @@ async def ws_sauvegarde_restaurer(hass: HomeAssistant, connection, msg: dict) ->
         return
     sauvegarde = next((s for s in moteur.sauvegardes if s["id"] == msg["sauvegarde_id"]), None)
     if sauvegarde is None:
-        connection.send_error(msg["id"], "introuvable", "Sauvegarde introuvable")
+        connection.send_error(msg["id"], "introuvable", "Backup not found")
         return
-    await moteur.async_restaurer(copy.deepcopy(sauvegarde["reglages"]), f"restauration de « {sauvegarde['nom']} »")
+    await moteur.async_restaurer(copy.deepcopy(sauvegarde["reglages"]), f"restore of “{sauvegarde['nom']}”")
     connection.send_result(msg["id"], {"recharge": True})
 
 
@@ -297,7 +297,7 @@ def ws_exporter(hass: HomeAssistant, connection, msg: dict) -> None:
     if msg.get("sauvegarde_id"):
         sauvegarde = next((s for s in moteur.sauvegardes if s["id"] == msg["sauvegarde_id"]), None)
         if sauvegarde is None:
-            connection.send_error(msg["id"], "introuvable", "Sauvegarde introuvable")
+            connection.send_error(msg["id"], "introuvable", "Backup not found")
             return
         donnees.update(date=sauvegarde["date"], nom=sauvegarde["nom"], reglages=sauvegarde["reglages"])
     connection.send_result(msg["id"], donnees)
@@ -306,16 +306,16 @@ def ws_exporter(hass: HomeAssistant, connection, msg: dict) -> None:
 def valider_fichier(donnees: Any) -> dict:
     """Vérifie un fichier de configuration importé ; retourne ses réglages."""
     if not isinstance(donnees, dict) or donnees.get("integration") != DOMAIN:
-        raise vol.Invalid("Ce fichier n'est pas une configuration Lights Simulator")
+        raise vol.Invalid("This file is not a Lights Simulator configuration")
     reglages = donnees.get("reglages")
     if not isinstance(reglages, dict) or not isinstance(reglages.get("lampes", []), list):
-        raise vol.Invalid("Fichier incomplet : réglages absents")
+        raise vol.Invalid("Incomplete file: settings missing")
     ids = set()
     for lampe in reglages.get("lampes", []):
         if not isinstance(lampe, dict) or not str(lampe.get("entity_id", "")).startswith("light."):
-            raise vol.Invalid("Fichier invalide : une lampe n'a pas d'entité lumière")
+            raise vol.Invalid("Invalid file: a light has no light entity")
         if not lampe.get("id") or lampe["id"] in ids:
-            raise vol.Invalid("Fichier invalide : identifiants de lampes manquants ou en double")
+            raise vol.Invalid("Invalid file: missing or duplicate light IDs")
         ids.add(lampe["id"])
     return reglages
 
@@ -333,5 +333,5 @@ async def ws_importer(hass: HomeAssistant, connection, msg: dict) -> None:
     except vol.Invalid as err:
         connection.send_error(msg["id"], "invalide", str(err))
         return
-    await moteur.async_restaurer(reglages, "import d'un fichier")
+    await moteur.async_restaurer(reglages, "file import")
     connection.send_result(msg["id"], {"recharge": True})
